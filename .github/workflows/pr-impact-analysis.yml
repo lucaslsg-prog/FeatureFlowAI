@@ -2,7 +2,7 @@ name: Test Coverage Impact Analyzer
 
 on:
   workflow_dispatch:
-  
+
   pull_request:
     types:
       - opened
@@ -72,24 +72,52 @@ jobs:
 
           $featureFiles | ForEach-Object { Write-Host "Generated feature file: $($_.FullName)" }
 
-      # - name: Get PR Diff
-      #   run: |
-      #     git fetch origin main
+      - name: List generated files
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:RUNNER_TEMP\featureflow-gherkin"
+          
+      - name: Show generated feature content
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:RUNNER_TEMP\featureflow-gherkin" -Filter *.feature |
+          ForEach-Object {
 
-      #     git diff \
-      #     origin/main...HEAD \
-      #     > pr.diff
+            Write-Host ""
+            Write-Host "================================="
+            Write-Host $_.Name
+            Write-Host "================================="
 
-      # - name: Run AI Analysis
-      #   env:
-      #     OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      #   run: |
-      #     python scripts/analyze_pr.py
+            Get-Content $_.FullName
+          }
 
-      # - name: Upload Report
-      #   uses: actions/upload-artifact@v4
-      #   if: always()
-      #   with:
-      #     name: analysis-report
-      #     path: analysis-result.md
+      - name: Upload generated features
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-features
+          path: ${{ runner.temp }}/featureflow-gherkin
+
+      - name: Get PR Diff
+        run: |
+          git fetch origin main
+
+          git diff origin/main...HEAD | Out-File pr.diff -Encoding utf8
+
+          Write-Host "Diff file created"
+
+          Get-Item pr.diff
+
+      - name: Run AI Analysis
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python scripts/analyze_pr.py
+
+      - name: Upload Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: analysis-report
+          path: analysis-result.md
