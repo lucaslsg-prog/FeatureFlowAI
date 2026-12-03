@@ -33,18 +33,18 @@ def _run_generated_pipelines(
     if pipeline_mode in ("gherkin", "all"):
         for original_path, clean_name in file_service.iter_files():
             feature_path = settings.output_dir / f"{Path(clean_name).stem}.feature"
-            print(f"\n🚀 Generating Gherkin for: {original_path}")
+            print(f"\nGenerating Gherkin for: {original_path}")
             gherkin = gherkin_pipeline.process_file(original_path, clean_name)
             feature_path.write_text(gherkin + "\n", encoding="utf-8")
-            print(f"✅ Gherkin saved: {feature_path}")
+            print(f"Gherkin saved: {feature_path}")
 
             if pipeline_mode == "all":
                 docx_path = settings.output_dir / f"{feature_path.stem}.docx"
                 typescript = playwright_pipeline.process_feature(feature_path, docx_path)
-                print(f"✅ Gherkin Word document saved: {docx_path}")
+                print(f"Gherkin Word document saved: {docx_path}")
                 typescript_path = settings.output_dir / f"{Path(clean_name).stem}.steps.ts"
                 typescript_path.write_text(typescript + "\n", encoding="utf-8")
-                print(f"✅ Playwright-BDD steps saved: {typescript_path}")
+                print(f"Playwright-BDD steps saved: {typescript_path}")
 
     if pipeline_mode == "playwright-bdd":
         source_dir = gherkin_dir or settings.output_dir
@@ -53,13 +53,13 @@ def _run_generated_pipelines(
             raise FileNotFoundError(f"No .feature files found in Gherkin directory: {source_dir}")
 
         for feature_path in feature_files:
-            print(f"\n🚀 Generating Playwright-BDD steps for: {feature_path}")
+            print(f"\nGenerating Playwright-BDD steps for: {feature_path}")
             docx_path = settings.output_dir / f"{feature_path.stem}.docx"
             typescript = playwright_pipeline.process_feature(feature_path, docx_path)
-            print(f"✅ Gherkin Word document saved: {docx_path}")
+            print(f"Gherkin Word document saved: {docx_path}")
             typescript_path = settings.output_dir / f"{feature_path.stem}.steps.ts"
             typescript_path.write_text(typescript + "\n", encoding="utf-8")
-            print(f"✅ Playwright-BDD steps saved: {typescript_path}")
+            print(f"Playwright-BDD steps saved: {typescript_path}")
 
 
 def _run_json_pipeline(settings: Settings, fit_client: FitInsightClient) -> None:
@@ -72,26 +72,26 @@ def _run_json_pipeline(settings: Settings, fit_client: FitInsightClient) -> None
     xray_client = XrayClient()
     pipeline = TestCasePipeline(file_service=file_service, fit_client=fit_client)
 
-    print("\n🚀 Starting Fit Insight Pipeline...\n")
+    print("\nStarting Fit Insight Pipeline...\n")
 
     test_set = jira_client.create_test_set(
         project_key=settings.project_key,
         summary=settings.test_set_name,
     )
     if not test_set:
-        raise RuntimeError("❌ Failed to create Test Set")
+        raise RuntimeError("Failed to create Test Set")
 
     test_set_key = test_set["key"]
-    print(f"✅ Test Set Created: {test_set_key}")
+    print(f"Test Set Created: {test_set_key}")
 
     for original_path, clean_name in file_service.iter_files():
         title = f"TC - {clean_name}"
-        print(f"\n🚀 Processing file: {original_path}")
+        print(f"\nProcessing file: {original_path}")
 
         try:
             testcases = pipeline.process_file(original_path, clean_name)
             if not testcases:
-                print("⚠️ No test cases generated")
+                print("No test cases generated")
                 continue
 
             issue = jira_client.create_xray_test_issue(
@@ -100,11 +100,11 @@ def _run_json_pipeline(settings: Settings, fit_client: FitInsightClient) -> None
                 testcases=testcases,
             )
             if not issue:
-                raise RuntimeError("❌ Creation Jira issue failed")
+                raise RuntimeError("Creation Jira issue failed")
 
             issue_key = issue["key"]
             if jira_client.last_created_issue_type == "Xray Test":
-                print(f"\n📦 Xray Test Created: {issue_key}")
+                print(f"\nXray Test Created: {issue_key}")
 
                 payload = xray_client.build_test_steps_payload(
                     testcases=testcases,
@@ -120,7 +120,7 @@ def _run_json_pipeline(settings: Settings, fit_client: FitInsightClient) -> None
                 xray_client.check_bulk_import_status(job_id=job_id, token=token)
             else:
                 print(
-                    f"\n📦 Task Created: {issue_key} "
+                    f"\nTask Created: {issue_key} "
                     "(Xray Test unavailable; Xray import skipped)"
                 )
 
@@ -129,15 +129,15 @@ def _run_json_pipeline(settings: Settings, fit_client: FitInsightClient) -> None
                 test_key=issue_key,
             )
             if added:
-                print(f"✅ Test {issue_key} added into Test Set {test_set_key}")
+                print(f"Test {issue_key} added into Test Set {test_set_key}")
             else:
-                print(f"⚠️ Failed adding {issue_key} into Test Set")
+                print(f"Failed adding {issue_key} into Test Set")
 
         except Exception as exc:
             print(str(exc))
-            raise RuntimeError(f"❌ Error processing file: {original_path}") from exc
+            raise RuntimeError(f"Error processing file: {original_path}") from exc
 
-    print("\n🎉 Pipeline Completed Successfully")
+    print("\nPipeline Completed Successfully")
 
 
 def main() -> None:

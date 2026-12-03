@@ -19,23 +19,23 @@ class TestCasePipeline:
 
     def process_file(self, file_path: str | Path, clean_name: str) -> list[dict]:
         if not Path(file_path).exists():
-            raise FileNotFoundError(f"❌ File not found: {file_path}")
+            raise FileNotFoundError(f"File not found: {file_path}")
 
         if not self.fit_client.upload_file(file_path, clean_name):
-            raise RuntimeError(f"❌ Upload Failed: {clean_name}")
+            raise RuntimeError(f"Upload Failed: {clean_name}")
 
         response = self.fit_client.send_chat_single_file(
             prompt=load_test_case_prompt(),
             filename=clean_name,
         )
 
-        print("⚙️ LLM RESPONSE AS TEXT:", response.text)
+        print("LLM RESPONSE AS TEXT:", response.text)
         if response.status_code != 200:
-            print(f"❌ Chat Failed: {clean_name}")
+            print(f"Chat Failed: {clean_name}")
             return []
 
         if not response.text.strip():
-            print("❌ Empty response from LLM")
+            print("Empty response from LLM")
             return []
 
         try:

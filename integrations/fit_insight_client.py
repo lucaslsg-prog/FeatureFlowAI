@@ -36,7 +36,7 @@ class FitInsightClient:
                 )
 
             if response.status_code not in (200, 201):
-                print(f"❌ Upload failed with status {response.status_code}: {response.text}")
+                print(f"Upload failed with status {response.status_code}: {response.text}")
                 return None
 
             try:
@@ -45,7 +45,7 @@ class FitInsightClient:
                 return {"raw": response.text, "filename": filename}
 
         except requests.RequestException as exc:
-            print(f"❌ Upload Error (requests): {exc}")
+            print(f"Upload Error (requests): {exc}")
             return None
 
     def send_chat_single_file(self, prompt: str, filename: str) -> requests.Response:

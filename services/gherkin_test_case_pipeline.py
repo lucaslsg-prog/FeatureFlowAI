@@ -14,10 +14,10 @@ class GherkinTestCasePipeline:
 
     def process_file(self, file_path: str | Path, clean_name: str) -> str:
         if not Path(file_path).exists():
-            raise FileNotFoundError(f"❌ File not found: {file_path}")
+            raise FileNotFoundError(f"File not found: {file_path}")
 
         if not self.fit_client.upload_file(file_path, clean_name):
-            raise RuntimeError(f"❌ Upload Failed: {clean_name}")
+            raise RuntimeError(f"Upload Failed: {clean_name}")
 
         response = self.fit_client.send_chat_single_file(
             prompt=load_gherkin_test_case_prompt(),
@@ -25,10 +25,10 @@ class GherkinTestCasePipeline:
         )
 
         if response.status_code != 200:
-            raise RuntimeError(f"❌ Chat Failed: {clean_name} (status {response.status_code})")
+            raise RuntimeError(f"Chat Failed: {clean_name} (status {response.status_code})")
 
         if not response.text.strip():
-            raise ValueError("❌ Empty response from LLM")
+            raise ValueError("Empty response from LLM")
 
         try:
             payload = response.json()

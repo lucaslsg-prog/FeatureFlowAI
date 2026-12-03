@@ -15,7 +15,7 @@ class PlaywrightBddPipeline:
     def process_feature(self, feature_path: str | Path, docx_path: str | Path) -> str:
         feature_path = Path(feature_path)
         if not feature_path.is_file():
-            raise FileNotFoundError(f"❌ Feature file not found: {feature_path}")
+            raise FileNotFoundError(f"Feature file not found: {feature_path}")
 
         gherkin = feature_path.read_text(encoding="utf-8")
         if not gherkin.strip():
@@ -24,7 +24,7 @@ class PlaywrightBddPipeline:
         uploaded_path = self.file_service.convert_feature_to_docx(feature_path, docx_path)
         filename = uploaded_path.name
         if self.fit_client.upload_file(uploaded_path, filename) is None:
-            raise RuntimeError(f"❌ Upload Failed: {filename}")
+            raise RuntimeError(f"Upload Failed: {filename}")
 
         response = self.fit_client.send_chat_single_file(
             prompt=load_playwright_bdd_prompt(gherkin.strip()),
@@ -36,12 +36,12 @@ class PlaywrightBddPipeline:
             if len(error_detail) > 2000:
                 error_detail = f"{error_detail[:2000]}... (truncated)"
             raise RuntimeError(
-                f"❌ Chat Failed: could not generate Playwright-BDD steps "
+                f"Chat Failed: could not generate Playwright-BDD steps "
                 f"(status {response.status_code}): {error_detail}"
             )
 
         if not response.text.strip():
-            raise ValueError("❌ Empty response from LLM")
+            raise ValueError("Empty response from LLM")
 
         try:
             payload = response.json()

@@ -56,9 +56,9 @@ class XrayClient:
         )
 
         if response.status_code not in (200, 201, 204):
-            raise RuntimeError(f"❌ Request failed to create Xray API Token: {response.text}")
+            raise RuntimeError(f"Request failed to create Xray API Token: {response.text}")
 
-        print("✅ Xray API Token Created")
+        print("Xray API Token Created")
         return response.text.strip().replace('"', '')
 
     def get_job_id(self, payload: list[dict[str, Any]], token: str, retries: int = 5) -> str:
@@ -82,23 +82,23 @@ class XrayClient:
                     job_id = data.get("jobId")
                     if not job_id:
                         raise RuntimeError("JobId not found in response")
-                    print("\n⏳ Awaiting response from Xray API...")
-                    print(f"✅ Job created with ID: {job_id}")
+                    print("\nAwaiting response from Xray API...")
+                    print(f"Job created with ID: {job_id}")
                     return job_id
 
                 if response.status_code in (500, 502, 503, 504):
                     delay = 2 ** attempt
-                    print(f"⚠️ Retry in {delay}s...")
+                    print(f"Retry in {delay}s...")
                     time.sleep(delay)
                     continue
 
-                raise RuntimeError(f"❌ Request failed: {response.status_code} - {response.text}")
+                raise RuntimeError(f"Request failed: {response.status_code} - {response.text}")
             except requests.RequestException as exc:
                 delay = 2 ** attempt
-                print(f"⚠️ Network error, retrying in {delay}s...")
+                print(f"Network error, retrying in {delay}s...")
                 time.sleep(delay)
 
-        raise RuntimeError("❌ Max retries reached")
+        raise RuntimeError("Max retries reached")
 
     def check_bulk_import_status(self, job_id: str, token: str):
         headers = {
@@ -111,10 +111,10 @@ class XrayClient:
             headers=headers,
             timeout=30,
         )
-        print("\n⏳ Import Steps in progress: ", response.text)
+        print("\nImport Steps in progress: ", response.text)
 
         if response.status_code not in (200, 201, 204):
-            raise RuntimeError("❌ Failed to check job status")
+            raise RuntimeError("Failed to check job status")
 
-        print("✅ Job status retrieved successfully")
+        print("Job status retrieved successfully")
         return response.json()

@@ -52,7 +52,7 @@ class JiraClient:
             try:
                 if issue_type == "Task" and preferred_issue_type != "Task":
                     print(
-                        f"⚠️ Issue type '{preferred_issue_type}' unavailable; "
+                        f"Issue type '{preferred_issue_type}' unavailable; "
                         "falling back to 'Task'."
                     )
 
@@ -68,11 +68,11 @@ class JiraClient:
                     return response.json()
 
                 print(
-                    f"❌ Request failed to create issue with type '{issue_type}': "
+                    f"Request failed to create issue with type '{issue_type}': "
                     f"{response.status_code} - {response.text}"
                 )
             except Exception as exc:
-                print(f"❌ Error creating issue with type '{issue_type}': {exc}")
+                print(f"Error creating issue with type '{issue_type}': {exc}")
 
         return None
 
@@ -85,7 +85,7 @@ class JiraClient:
             )
             return issue
         except Exception as exc:
-            print(f"❌ Error creating Test Set: {exc}")
+            print(f"Error creating Test Set: {exc}")
             return None
 
     def create_xray_test_issue(
@@ -133,7 +133,7 @@ class JiraClient:
             )
             return issue
         except Exception as exc:
-            print(f"❌ Error creating Xray Test: {exc}")
+            print(f"Error creating Xray Test: {exc}")
             return None
 
     def add_test_to_test_set(self, test_set_key: str, test_key: str) -> bool:
@@ -153,10 +153,10 @@ class JiraClient:
                 timeout=60,
             )
             if response.status_code not in (200, 201, 204):
-                print(f"❌ Request failed: {response.status_code} - {response.text}")
+                print(f"Request failed: {response.status_code} - {response.text}")
                 return False
-            print(f"✅ Test {test_key} inserted into {test_set_key}")
+            print(f"Test {test_key} inserted into {test_set_key}")
             return True
         except Exception as exc:
-            print(f"❌ Error inserting Test into Test Set: {exc}")
+            print(f"Error inserting Test into Test Set: {exc}")
             return False
