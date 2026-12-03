@@ -1,0 +1,95 @@
+name: Test Coverage Impact Analyzer
+
+on:
+  workflow_dispatch:
+  
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  impact-analysis:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check requirements documents
+        shell: pwsh
+        run: |
+          if (-not (Test-Path -LiteralPath 'requirements' -PathType Container)) {
+            throw "The requirements folder does not exist."
+          }
+
+          $documents = Get-ChildItem -LiteralPath 'requirements' -File |
+            Where-Object { $_.Extension -in @('.docx', '.pdf') }
+
+          if (-not $documents) {
+            throw "No .docx or .pdf files found in the requirements folder."
+          }
+
+          $documents | ForEach-Object { Write-Host "Found requirements document: $($_.Name)" }
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+
+      - name: Generate Gherkin feature files
+        env:
+          DOCS_PATH: requirements
+          OUTPUT_DIR: ${{ runner.temp }}\featureflow-gherkin
+          FIT_INSIGHT_API_KEY: ${{ secrets.FIT_INSIGHT_API_KEY }}
+          UPLOAD_ROUTE: ${{ secrets.UPLOAD_ROUTE }}
+          CHAT_ROUTE: ${{ secrets.CHAT_ROUTE }}
+        run: python -m app.main --pipeline gherkin
+
+      - name: Verify generated feature file
+        shell: pwsh
+        run: |
+          $outputDir = Join-Path $env:RUNNER_TEMP 'featureflow-gherkin'
+          if (-not (Test-Path -LiteralPath $outputDir -PathType Container)) {
+            throw "Gherkin output directory was not created: $outputDir"
+          }
+
+          $featureFiles = @(Get-ChildItem -LiteralPath $outputDir -Filter '*.feature' -File)
+          if ($featureFiles.Count -eq 0) {
+            throw "The Gherkin pipeline did not create any .feature file in $outputDir."
+          }
+
+          $featureFiles | ForEach-Object { Write-Host "Generated feature file: $($_.FullName)" }
+
+      # - name: Get PR Diff
+      #   run: |
+      #     git fetch origin main
+
+      #     git diff \
+      #     origin/main...HEAD \
+      #     > pr.diff
+
+      # - name: Run AI Analysis
+      #   env:
+      #     OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      #   run: |
+      #     python scripts/analyze_pr.py
+
+      # - name: Upload Report
+      #   uses: actions/upload-artifact@v4
+      #   if: always()
+      #   with:
+      #     name: analysis-report
+      #     path: analysis-result.md
