@@ -110,7 +110,8 @@ jobs:
 
       - name: Run AI Analysis
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          FIT_INSIGHT_API_KEY: ${{ secrets.FIT_INSIGHT_API_KEY }}
+          CHAT_ROUTE: ${{ secrets.CHAT_ROUTE }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python scripts/analyze_pr.py

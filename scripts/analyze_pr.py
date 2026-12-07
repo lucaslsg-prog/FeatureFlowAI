@@ -1,12 +1,16 @@
 import os
 import json
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
-from openai import OpenAI
 
-client = OpenAI(
-    api_key=os.environ["OPENAI_API_KEY"]
-)
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
+
+api_key = os.environ["FIT_INSIGHT_API_KEY"]
+chat_url = os.environ["CHAT_ROUTE"]
 
 # --------------------------------------------------
 # Ler Diff
@@ -117,18 +121,40 @@ TESTS:
 # Chamada LLM
 # --------------------------------------------------
 
-response = client.chat.completions.create(
-    model="gpt-5",
-    messages=[
-        {
-            "role": "user",
-            "content": prompt
-        }
-    ],
-    temperature=0
+body = {
+    "model_id": 9,
+    "user_input": prompt,
+    "file_list": [],
+    "timestamp": datetime.now(timezone.utc).isoformat(),
+    "topic": "Creating test cases",
+}
+
+response = requests.post(
+    chat_url,
+    json=body,
+    headers={
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    },
+    timeout=120,
 )
 
-result = response.choices[0].message.content
+if response.status_code != 200:
+    error_detail = response.text.strip() or "(empty response body)"
+    raise RuntimeError(
+        f"Fit Insight chat failed (status {response.status_code}): {error_detail}"
+    )
+
+if not response.text.strip():
+    raise ValueError("Empty response from Fit Insight")
+
+try:
+    result = response.json()
+except ValueError as exc:
+    raise ValueError("Fit Insight response is not valid JSON") from exc
+
+if not isinstance(result, str):
+    raise TypeError(f"Fit Insight response must be a string, got {type(result)}")
 
 print(result)
 
