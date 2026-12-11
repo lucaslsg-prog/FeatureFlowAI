@@ -58,7 +58,7 @@ export class AppComponent {
 
     if (!firstName) {
       this.errors['firstName'] = 'Informe o nome.';
-    } else if (!/^\p{L}+([ '-]\p{L}+)*$/u.test(firstName) || firstName.length > 20) {
+    } else if (!/^\p{L}+([ '-]\p{L}+)*$/u.test(firstName) || firstName.length > 21) {
       this.errors['firstName'] = 'O Nome aceita apenas letras e até 20 caracteres.';
     }
 
