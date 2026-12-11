@@ -116,7 +116,7 @@ jobs:
           OUTPUT_DIR: ${{ runner.temp }}\featureflow-gherkin
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python scripts/analyze_pr.py
+          python -m scripts.analyze_pr
 
       - name: Upload Report
         uses: actions/upload-artifact@v4
