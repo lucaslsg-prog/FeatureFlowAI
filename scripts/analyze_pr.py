@@ -1,16 +1,24 @@
 import os
 import json
 import subprocess
-from datetime import datetime, timezone
 from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
+
+from integrations.fit_insight_client import FitInsightClient
 
 load_dotenv()
 
 api_key = os.environ["FIT_INSIGHT_API_KEY"]
+upload_url = os.environ["UPLOAD_ROUTE"]
 chat_url = os.environ["CHAT_ROUTE"]
+output_dir = Path(os.environ.get("OUTPUT_DIR", "output")).resolve()
+
+fit_insight_client = FitInsightClient(
+    api_key=api_key,
+    upload_url=upload_url,
+    chat_url=chat_url,
+)
 
 # --------------------------------------------------
 # Ler Diff
@@ -121,22 +129,23 @@ TESTS:
 # Chamada LLM
 # --------------------------------------------------
 
-body = {
-    "model_id": 9,
-    "user_input": prompt,
-    "file_list": [],
-    "timestamp": datetime.now(timezone.utc).isoformat(),
-    "topic": "Creating test cases",
-}
+test_documents = sorted(output_dir.glob("*.docx"))
 
-response = requests.post(
-    chat_url,
-    json=body,
-    headers={
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-    },
-    timeout=120,
+if len(test_documents) != 1:
+    raise RuntimeError(
+        f"Expected exactly one generated .docx test document in {output_dir}, "
+        f"found {len(test_documents)}"
+    )
+
+test_document = test_documents[0]
+test_filename = test_document.name
+
+if fit_insight_client.upload_file(test_document, test_filename) is None:
+    raise RuntimeError(f"Fit Insight upload failed for {test_filename}")
+
+response = fit_insight_client.send_chat_single_file(
+    prompt=prompt,
+    filename=test_filename,
 )
 
 if response.status_code != 200:

@@ -48,14 +48,14 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
 
-      - name: Generate Gherkin feature files
+      - name: Generate Gherkin feature files and test documents
         env:
           DOCS_PATH: requirements
           OUTPUT_DIR: ${{ runner.temp }}\featureflow-gherkin
           FIT_INSIGHT_API_KEY: ${{ secrets.FIT_INSIGHT_API_KEY }}
           UPLOAD_ROUTE: ${{ secrets.UPLOAD_ROUTE }}
           CHAT_ROUTE: ${{ secrets.CHAT_ROUTE }}
-        run: python -m app.main --pipeline gherkin
+        run: python -m app.main --pipeline all
 
       - name: Verify generated feature file
         shell: pwsh
@@ -111,7 +111,9 @@ jobs:
       - name: Run AI Analysis
         env:
           FIT_INSIGHT_API_KEY: ${{ secrets.FIT_INSIGHT_API_KEY }}
+          UPLOAD_ROUTE: ${{ secrets.UPLOAD_ROUTE }}
           CHAT_ROUTE: ${{ secrets.CHAT_ROUTE }}
+          OUTPUT_DIR: ${{ runner.temp }}\featureflow-gherkin
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python scripts/analyze_pr.py
